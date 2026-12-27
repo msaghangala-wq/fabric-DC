@@ -1,0 +1,66 @@
+! {{ d.name }}  (generated {{ ts }})
+hostname {{ d.name }}
+feature bgp
+feature nv overlay
+feature vn-segment-vlan-based
+feature interface-vlan
+nv overlay evpn
+fabric forwarding anycast-gateway-mac 0000.2222.3333
+interface loopback0
+  ip address {{ d.loopback }}/32
+{% for l in d.links %}
+interface Ethernet1/{{ loop.index }}
+  description to {{ l.peer }}
+  no switchport
+  mtu 9216
+  ip address {{ l.local_ip }}/31
+{% endfor %}
+{% for t in tenants %}
+vrf context {{ t.name }}
+  vni {{ t.vrf_vni }}
+  rd auto
+  address-family ipv4 unicast
+    route-target both auto evpn
+{% for v in t.vlans %}
+vlan {{ v.id }}
+  name {{ v.name }}
+  vn-segment {{ v.vni }}
+interface Vlan{{ v.id }}
+  vrf member {{ t.name }}
+  ip address {{ v.gateway }}
+  fabric forwarding mode anycast-gateway
+  no shutdown
+{% endfor %}
+{% endfor %}
+interface nve1
+  no shutdown
+  host-reachability protocol bgp
+  source-interface loopback0
+{% for t in tenants %}
+  member vni {{ t.vrf_vni }} associate-vrf
+{% for v in t.vlans %}
+  member vni {{ v.vni }}
+    ingress-replication protocol bgp
+{% endfor %}
+{% endfor %}
+evpn
+{% for t in tenants %}{% for v in t.vlans %}
+  vni {{ v.vni }} l2
+    rd auto
+    route-target import auto
+    route-target export auto
+{% endfor %}{% endfor %}
+router bgp {{ d.asn }}
+  router-id {{ d.loopback }}
+{% for t in tenants %}
+  vrf {{ t.name }}
+    address-family ipv4 unicast
+      advertise l2vpn evpn
+{% endfor %}
+{% for l in d.links %}
+  neighbor {{ l.peer_ip }}
+    remote-as {{ l.peer_asn }}
+    address-family ipv4 unicast
+    address-family l2vpn evpn
+      send-community extended
+{% endfor %}

@@ -1,0 +1,22 @@
+! {{ d.name }}  (generated {{ ts }})
+hostname {{ d.name }}
+interface loopback0
+  ip address {{ d.loopback }}/32
+{% for l in d.links %}
+interface Ethernet1/{{ loop.index }}
+  description to {{ l.peer }}
+  no switchport
+  mtu 9216
+  ip address {{ l.local_ip }}/31
+{% endfor %}
+router bgp {{ d.asn }}
+  router-id {{ d.loopback }}
+  address-family l2vpn evpn
+    retain route-target all
+{% for l in d.links %}
+  neighbor {{ l.peer_ip }}
+    remote-as {{ l.peer_asn }}
+    address-family ipv4 unicast
+    address-family l2vpn evpn
+      send-community extended
+{% endfor %}

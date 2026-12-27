@@ -1,0 +1,17 @@
+# Business intent -> device configs. Edit this file only; never hand-edit generated configs.
+fabric: NBO-DC1
+underlay:
+  p2p_pool: 10.255.0.0/24       # /31 per leaf-spine link
+  loopback_pool: 10.254.0.0/24  # one /32 per device
+spine: {asn: 65000, count: 2}
+leaf:  {asn_base: 65100, count: 4}   # eBGP: each leaf gets its own ASN
+tenants:
+  - name: BANKING
+    vrf_vni: 50001
+    vlans:
+      - {id: 110, vni: 10110, name: APP,  gateway: 10.10.110.1/24}
+      - {id: 120, vni: 10120, name: DB,   gateway: 10.10.120.1/24}
+  - name: CORP
+    vrf_vni: 50002
+    vlans:
+      - {id: 210, vni: 10210, name: USERS, gateway: 10.20.210.1/24}
